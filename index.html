@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>Comparador Campana Histórico</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body { margin: 0; padding: 0; font-family: sans-serif; }
+        #map { position: absolute; top: 0; bottom: 0; width: 100%; }
+        #slider-bar {
+            position: absolute; top: 0; bottom: 0; left: 50%; width: 4px;
+            background: #333333; box-shadow: 0 0 6px rgba(0,0,0,0.6);
+            z-index: 1000; cursor: ew-resize;
+        }
+        #slider-handle {
+            position: absolute; top: 50%; left: -18px; width: 40px; height: 40px;
+            margin-top: -20px; border-radius: 50%; background: #ffffff;
+            border: 2px solid #333333; box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+            display: flex; align-items: center; justify-content: center;
+            font-weight: bold; color: #333;
+        }
+    </style>
+    <script>
+        var p = "ht" + "tps://";
+        var u = "un" + "pkg." + "com/leaflet@1.9.4/dist/";
+        var link = document.createElement("link");
+        link.rel = "stylesheet";
+        link.href = p + u + "leaflet.css";
+        document.head.appendChild(link);
+    </script>
+</head>
+<body>
+
+<div id="map"></div>
+<div id="slider-bar"><div id="slider-handle">↔</div></div>
+
+<script>
+    var p = "ht" + "tps://";
+    var u = "un" + "pkg." + "com/leaflet@1.9.4/dist/";
+
+    var script = document.createElement("script");
+    script.src = p + u + "leaflet.js";
+    script.onload = function() {
+        // Centrado exacto en el casco histórico de Campana
+        var map = L.map('map').setView([-34.163, -58.959], 15);
+
+        // 1. Mapa base Google Calles (por defecto)
+        var googleCalles = L.tileLayer(p + "mt1.goo" + "gle." + "com/vt/lyrs=m&x={x}&y={y}&z={z}", {
+            maxZoom: 20,
+            zIndex: 1,
+            attribution: '© Google Maps'
+        }).addTo(map);
+
+        // 2. Mapa base oficial IGN Argentina (Argenmap)
+        var ignArgenmap = L.tileLayer(p + "wms.i" + "gn.gob." + "ar/geoserver/gwc/service/tms/1.0.0/capabaseargenmap@EPSG%3A3857@png/{z}/{x}/{-y}.png", {
+            minZoom: 3,
+            maxZoom: 18,
+            zIndex: 1,
+            attribution: '© IGN Argentina - Argenmap'
+        });
+
+        // 3. Mapa base Google Satélite + Calles
+        var googleHibrido = L.tileLayer(p + "mt1.goo" + "gle." + "com/vt/lyrs=y&x={x}&y={y}&z={z}", {
+            maxZoom: 20,
+            zIndex: 1,
+            attribution: '© Google Satélite'
+        });
+
+        // Selector de mapas base en la esquina superior derecha
+        var mapasBase = {
+            "Google Calles": googleCalles,
+            "IGN Argenmap (Oficial)": ignArgenmap,
+            "Google Satélite + Calles": googleHibrido
+        };
+        L.control.layers(mapasBase).addTo(map);
+
+        // IZQUIERDA: Tu plano histórico desde la carpeta local "plano" (siempre por encima con zIndex: 10)
+        var planoHistorico = L.tileLayer('./plano/{z}/{x}/{y}.png', {
+            minZoom: 12,
+            maxZoom: 17,
+            zIndex: 10,
+            attribution: 'Gran Puerto y Pueblo de Campana'
+        }).addTo(map);
+
+        // Barra vertical deslizante
+        var bar = document.getElementById('slider-bar');
+        var dragging = false;
+
+        function actualizarCorte() {
+            var container = planoHistorico.getContainer();
+            if (!container) return;
+            var rect = map.getContainer().getBoundingClientRect();
+            var barX = bar.offsetLeft;
+            var nw = map.containerPointToLayerPoint([0, 0]);
+            var se = map.containerPointToLayerPoint([barX, rect.height]);
+            container.style.clip = 'rect(' + nw.y + 'px,' + se.x + 'px,' + se.y + 'px,' + nw.x + 'px)';
+        }
+
+        bar.addEventListener('mousedown', function() { dragging = true; });
+        window.addEventListener('mouseup', function() { dragging = false; });
+        window.addEventListener('mousemove', function(e) {
+            if (!dragging) return;
+            var x = Math.max(0, Math.min(window.innerWidth, e.clientX));
+            bar.style.left = x + 'px';
+            actualizarCorte();
+        });
+
+        map.on('move zoom viewreset baselayerchange', actualizarCorte);
+        setTimeout(actualizarCorte, 300);
+    };
+    document.head.appendChild(script);
+</script>
+
+</body>
+</html>
