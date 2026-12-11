@@ -19,6 +19,9 @@
             display: flex; align-items: center; justify-content: center;
             font-weight: bold; color: #333;
         }
+        .popup-sitio h4 { margin: 0 0 6px 0; font-size: 15px; color: #222; }
+        .popup-sitio p { margin: 0 0 8px 0; font-size: 13px; color: #555; line-height: 1.4; }
+        .popup-sitio img { width: 100%; max-height: 200px; object-fit: cover; border-radius: 4px; display: block; }
     </style>
     <script>
         var p = "ht" + "tps://";
@@ -41,46 +44,75 @@
     var script = document.createElement("script");
     script.src = p + u + "leaflet.js";
     script.onload = function() {
-        // Centrado exacto en el casco histórico de Campana
         var map = L.map('map').setView([-34.163, -58.959], 15);
 
-        // 1. Mapa base Google Calles (por defecto)
+        // Mapas base
         var googleCalles = L.tileLayer(p + "mt1.goo" + "gle." + "com/vt/lyrs=m&x={x}&y={y}&z={z}", {
-            maxZoom: 20,
-            zIndex: 1,
-            attribution: '© Google Maps'
+            maxZoom: 20, zIndex: 1, attribution: '© Google Maps'
         }).addTo(map);
 
-        // 2. Mapa base oficial IGN Argentina (Argenmap)
         var ignArgenmap = L.tileLayer(p + "wms.i" + "gn.gob." + "ar/geoserver/gwc/service/tms/1.0.0/capabaseargenmap@EPSG%3A3857@png/{z}/{x}/{-y}.png", {
-            minZoom: 3,
-            maxZoom: 18,
-            zIndex: 1,
-            attribution: '© IGN Argentina - Argenmap'
+            minZoom: 3, maxZoom: 18, zIndex: 1, attribution: '© IGN Argentina - Argenmap'
         });
 
-        // 3. Mapa base Google Satélite + Calles
         var googleHibrido = L.tileLayer(p + "mt1.goo" + "gle." + "com/vt/lyrs=y&x={x}&y={y}&z={z}", {
-            maxZoom: 20,
-            zIndex: 1,
-            attribution: '© Google Satélite'
+            maxZoom: 20, zIndex: 1, attribution: '© Google Satélite'
         });
 
-        // Selector de mapas base en la esquina superior derecha
+        // Plano histórico
+        var planoHistorico = L.tileLayer('./plano/{z}/{x}/{y}.png', {
+            minZoom: 12, maxZoom: 17, zIndex: 10, attribution: 'Gran Puerto y Pueblo de Campana'
+        }).addTo(map);
+
+        // Grupos para prender/apagar capas vectoriales
+        var capaCalles = L.layerGroup().addTo(map);
+        var capaSitios = L.layerGroup().addTo(map);
+
+        // Control de capas (arriba a la derecha)
         var mapasBase = {
             "Google Calles": googleCalles,
             "IGN Argenmap (Oficial)": ignArgenmap,
             "Google Satélite + Calles": googleHibrido
         };
-        L.control.layers(mapasBase).addTo(map);
+        var superposiciones = {
+            "Calles históricas": capaCalles,
+            "Sitios de interés": capaSitios
+        };
+        L.control.layers(mapasBase, superposiciones).addTo(map);
 
-        // IZQUIERDA: Tu plano histórico desde la carpeta local "plano" (siempre por encima con zIndex: 10)
-        var planoHistorico = L.tileLayer('./plano/{z}/{x}/{y}.png', {
-            minZoom: 12,
-            maxZoom: 17,
-            zIndex: 10,
-            attribution: 'Gran Puerto y Pueblo de Campana'
-        }).addTo(map);
+        // Cargar CALLES (calles.geojson)
+        fetch('./calles.geojson')
+            .then(function(res) { return res.ok ? res.json() : null; })
+            .then(function(data) {
+                if (!data) return;
+                L.geoJSON(data, {
+                    style: { color: '#c0392b', weight: 4, opacity: 0.85 },
+                    onEachFeature: function(feature, layer) {
+                        if (feature.properties && feature.properties.nombre) {
+                            layer.bindTooltip(feature.properties.nombre, { sticky: true });
+                        }
+                    }
+                }).addTo(capaCalles);
+            });
+
+        // Cargar SITIOS DE INTERÉS con fotos desde ./sitios/
+        fetch('./sitios.geojson')
+            .then(function(res) { return res.ok ? res.json() : null; })
+            .then(function(data) {
+                if (!data) return;
+                L.geoJSON(data, {
+                    onEachFeature: function(feature, layer) {
+                        var prop = feature.properties || {};
+                        var desc = prop.descripcion || prop.descripcio || '';
+                        var html = '<div class="popup-sitio" style="width:230px;">';
+                        if (prop.nombre) html += '<h4>' + prop.nombre + '</h4>';
+                        if (desc) html += '<p>' + desc + '</p>';
+                        if (prop.foto) html += '<img src="./sitios/' + prop.foto + '" alt="' + (prop.nombre || '') + '">';
+                        html += '</div>';
+                        layer.bindPopup(html, { maxWidth: 260 });
+                    }
+                }).addTo(capaSitios);
+            });
 
         // Barra vertical deslizante
         var bar = document.getElementById('slider-bar');

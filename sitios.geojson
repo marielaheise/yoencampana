@@ -1,0 +1,10 @@
+{
+"type": "FeatureCollection",
+"name": "sitios",
+"crs": { "type": "name", "properties": { "name": "urn:ogc:def:crs:EPSG::22175" } },
+"features": [
+{ "type": "Feature", "properties": { "id": null, "nombre": "Estación", "foto": null }, "geometry": { "type": "Point", "coordinates": [ 5596041.531063077040017, 6220403.229381863027811 ] } },
+{ "type": "Feature", "properties": { "id": null, "nombre": "Arco", "foto": null }, "geometry": { "type": "Point", "coordinates": [ 5595810.923645344562829, 6217898.165662983432412 ] } },
+{ "type": "Feature", "properties": { "id": null, "nombre": "Palacio", "foto": null }, "geometry": { "type": "Point", "coordinates": [ 5595889.531483053229749, 6219667.678044933825731 ] } }
+]
+}
