@@ -95,12 +95,12 @@
                 }).addTo(capaCalles);
             });
 
-        // Cargar SITIOS DE INTERÉS con fotos desde ./sitios/
+        // Cargar SITIOS DE INTERÉS con fotos desde ./sitios/ y centrar cámara
         fetch('./sitios.geojson')
             .then(function(res) { return res.ok ? res.json() : null; })
             .then(function(data) {
                 if (!data) return;
-                L.geoJSON(data, {
+                var capaGeo = L.geoJSON(data, {
                     onEachFeature: function(feature, layer) {
                         var prop = feature.properties || {};
                         var desc = prop.descripcion || prop.descripcio || '';
@@ -112,6 +112,10 @@
                         layer.bindPopup(html, { maxWidth: 260 });
                     }
                 }).addTo(capaSitios);
+
+                if (capaGeo.getBounds().isValid()) {
+                    map.fitBounds(capaGeo.getBounds(), { padding:, maxZoom: 16 });
+                }
             });
 
         // Barra vertical deslizante
